@@ -36,34 +36,30 @@ export const handleDocumentDownload = async (doc: Document) => {
   generateBasicPDF(doc);
 };
 
-const generateSignedPDFWithOriginal = async (doc: Document) => {
+export const getSignedPDFBlob = async (doc: Document): Promise<Blob> => {
   if (!doc.file_url) throw new Error('No file URL available');
 
-  console.log('Buscando arquivo original para processamento...');
   // 1. Fetch the original PDF
   const response = await fetch(doc.file_url, { mode: 'cors' });
   if (!response.ok) throw new Error(`Falha ao buscar arquivo: ${response.statusText}`);
   const originalPdfBytes = await response.arrayBuffer();
 
-  console.log('Arquivo original carregado, processando com pdf-lib...');
   // 2. Load the original PDF with pdf-lib
   const pdfDoc = await PDFDocument.load(originalPdfBytes);
   
-  // 3. Add a new page for the Signature Certificate (Standard practice for digital signatures)
-  // This ensures we don't overwrite any important content on the original pages
+  // 3. Add a new page for the Signature Certificate
   const certificatePage = pdfDoc.addPage([595.28, 841.89]); // A4 size
   const { width, height } = certificatePage.getSize();
   const fontBold = await pdfDoc.embedFont(StandardFonts.HelveticaBold);
   const fontRegular = await pdfDoc.embedFont(StandardFonts.Helvetica);
   const fontItalic = await pdfDoc.embedFont(StandardFonts.HelveticaOblique);
 
-  console.log('Adicionando selo e informações de auditoria...');
   certificatePage.drawText('Certificado de Assinatura Digital', {
     x: 50,
     y: height - 60,
     size: 24,
     font: fontBold,
-    color: rgb(0.06, 0.09, 0.16), // slate-900
+    color: rgb(0.06, 0.09, 0.16),
   });
 
   certificatePage.drawText(`Documento: ${doc.title}`, {
@@ -71,16 +67,15 @@ const generateSignedPDFWithOriginal = async (doc: Document) => {
     y: height - 90,
     size: 12,
     font: fontRegular,
-    color: rgb(0.28, 0.33, 0.41), // slate-600
+    color: rgb(0.28, 0.33, 0.41),
   });
 
-  // 5. Draw Signature Section
   let currentY = height - 150;
   certificatePage.drawLine({
     start: { x: 50, y: currentY },
     end: { x: width - 50, y: currentY },
     thickness: 1,
-    color: rgb(0.89, 0.91, 0.94), // slate-200
+    color: rgb(0.89, 0.91, 0.94),
   });
   currentY -= 40;
 
@@ -95,9 +90,7 @@ const generateSignedPDFWithOriginal = async (doc: Document) => {
 
   if (doc.signature_data) {
     try {
-      // Embed the signature image
       const signatureImage = await pdfDoc.embedPng(doc.signature_data);
-      const sigDims = signatureImage.scale(0.5);
       certificatePage.drawImage(signatureImage, {
         x: 50,
         y: currentY,
@@ -118,7 +111,6 @@ const generateSignedPDFWithOriginal = async (doc: Document) => {
     }
   }
 
-  // 6. Draw Audit Info
   currentY -= 40;
   certificatePage.drawText(`Assinado por: ${doc.signer_email || 'Usuário Público'}`, {
     x: 50,
@@ -144,13 +136,11 @@ const generateSignedPDFWithOriginal = async (doc: Document) => {
     color: rgb(0.39, 0.45, 0.55),
   });
 
-  // 7. Authenticity Seal (Bottom Right)
   const sealWidth = 160;
   const sealHeight = 80;
   const sealX = width - sealWidth - 50;
   const sealY = 50;
 
-  // Seal Background
   certificatePage.drawRectangle({
     x: sealX,
     y: sealY,
@@ -158,10 +148,9 @@ const generateSignedPDFWithOriginal = async (doc: Document) => {
     height: sealHeight,
     borderWidth: 1,
     borderColor: rgb(0.06, 0.09, 0.16),
-    color: rgb(0.97, 0.98, 0.99), // slate-50
+    color: rgb(0.97, 0.98, 0.99),
   });
 
-  // Seal Text
   certificatePage.drawText('AUTENTICIDADE GARANTIDA', {
     x: sealX + 45,
     y: sealY + sealHeight - 20,
@@ -186,13 +175,12 @@ const generateSignedPDFWithOriginal = async (doc: Document) => {
     color: rgb(0.39, 0.45, 0.55),
   });
 
-  // Seal Icon (Checkmark)
   certificatePage.drawCircle({
     x: sealX + 25,
     y: sealY + sealHeight - 40,
     size: 12,
     borderWidth: 2,
-    borderColor: rgb(0.13, 0.77, 0.37), // emerald-500
+    borderColor: rgb(0.13, 0.77, 0.37),
   });
   certificatePage.drawText('V', {
     x: sealX + 20,
@@ -202,9 +190,12 @@ const generateSignedPDFWithOriginal = async (doc: Document) => {
     color: rgb(0.13, 0.77, 0.37),
   });
 
-  // 8. Save and Download
   const pdfBytes = await pdfDoc.save();
-  const blob = new Blob([pdfBytes], { type: 'application/pdf' });
+  return new Blob([pdfBytes], { type: 'application/pdf' });
+};
+
+const generateSignedPDFWithOriginal = async (doc: Document) => {
+  const blob = await getSignedPDFBlob(doc);
   const url = URL.createObjectURL(blob);
   const link = document.createElement('a');
   link.href = url;

@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { analyzeContract } from '../lib/ai';
-import { handleDocumentDownload } from '../lib/download';
+import { handleDocumentDownload, getSignedPDFBlob } from '../lib/download';
 
 interface SignDocumentProps {
   profile: UserProfile | null;
@@ -207,7 +207,7 @@ export default function SignDocument({ profile }: SignDocumentProps) {
   };
 
   const handleSendCopy = async () => {
-    const emailToUse = profile?.email || copyEmail;
+    let emailToUse = profile?.email || copyEmail;
     if (!emailToUse) return;
     
     setIsSendingCopy(true);
@@ -245,13 +245,42 @@ export default function SignDocument({ profile }: SignDocumentProps) {
         }
       }
 
+      let finalFileUrl = doc?.file_url;
+
+      // Generate and Upload the SIGNED version of the PDF
+      if (doc && doc.status === 'signed') {
+        try {
+          console.log('Gerando versão assinada para o webhook...');
+          const signedBlob = await getSignedPDFBlob(doc);
+          const fileName = `signed_${doc.id}_${Date.now()}.pdf`;
+          const filePath = `signed_copies/${fileName}`;
+
+          const { data: uploadData, error: uploadError } = await supabase.storage
+            .from('documents')
+            .upload(filePath, signedBlob);
+
+          if (uploadError) {
+            console.warn('Erro ao salvar cópia assinada no storage:', uploadError);
+          } else {
+            const { data: { publicUrl } } = supabase.storage
+              .from('documents')
+              .getPublicUrl(filePath);
+            finalFileUrl = publicUrl;
+            console.log('Cópia assinada salva com sucesso:', finalFileUrl);
+          }
+        } catch (pdfErr) {
+          console.error('Erro ao processar PDF assinado para cópia:', pdfErr);
+          // Fallback to original URL if generation fails
+        }
+      }
+
       const copyPayload = {
         document_id: id,
         document_title: doc?.title,
         signed_at: new Date().toISOString(),
         send_copy_to: emailToUse,
         is_copy_request: true,
-        file_url: doc?.file_url,
+        file_url: finalFileUrl,
         signature_data: doc?.signature_data,
         content: doc?.content,
         full_name: copyName || profile?.full_name
