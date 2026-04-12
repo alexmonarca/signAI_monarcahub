@@ -131,6 +131,17 @@ export default function SignDocument({ profile }: SignDocumentProps) {
 
       if (error) throw error;
       
+      // Update local state so subsequent actions (like sending copy) have the signed data
+      setDoc(prev => prev ? { 
+        ...prev, 
+        status: 'signed', 
+        signature_data: signatureData, 
+        signed_at: signedAt,
+        signer_email: signerEmail,
+        signature_method: signatureMethod,
+        signature_details: signatureDetails
+      } : null);
+      
       // Notify owner via webhook
       const webhookPayload = {
         document_id: id,
@@ -248,30 +259,39 @@ export default function SignDocument({ profile }: SignDocumentProps) {
       let finalFileUrl = doc?.file_url;
 
       // Generate and Upload the SIGNED version of the PDF
-      if (doc && doc.status === 'signed') {
+      // We check for signature_data to ensure we have what we need
+      if (doc && (doc.status === 'signed' || doc.signature_data)) {
         try {
-          console.log('Gerando versão assinada para o webhook...');
+          console.log('Gerando versão assinada para o webhook...', { docId: doc.id });
           const signedBlob = await getSignedPDFBlob(doc);
+          
+          // Use a unique name to avoid cache issues
           const fileName = `signed_${doc.id}_${Date.now()}.pdf`;
           const filePath = `signed_copies/${fileName}`;
 
+          console.log('Fazendo upload da cópia assinada para:', filePath);
           const { data: uploadData, error: uploadError } = await supabase.storage
             .from('documents')
-            .upload(filePath, signedBlob);
+            .upload(filePath, signedBlob, {
+              contentType: 'application/pdf',
+              upsert: true
+            });
 
           if (uploadError) {
-            console.warn('Erro ao salvar cópia assinada no storage:', uploadError);
+            console.error('Erro ao salvar cópia assinada no storage:', uploadError);
           } else {
             const { data: { publicUrl } } = supabase.storage
               .from('documents')
               .getPublicUrl(filePath);
+            
             finalFileUrl = publicUrl;
-            console.log('Cópia assinada salva com sucesso:', finalFileUrl);
+            console.log('Cópia assinada salva com sucesso. URL pública:', finalFileUrl);
           }
         } catch (pdfErr) {
-          console.error('Erro ao processar PDF assinado para cópia:', pdfErr);
-          // Fallback to original URL if generation fails
+          console.error('Erro crítico ao processar PDF assinado:', pdfErr);
         }
+      } else {
+        console.warn('Documento não parece estar assinado no estado local. Enviando original.');
       }
 
       const copyPayload = {
