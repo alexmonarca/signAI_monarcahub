@@ -79,9 +79,17 @@ export default function Sidebar({ profile, isOpen, onClose }: SidebarProps) {
         >
           <TrendingUp className={`w-5 h-5 ${isActive('/analytics') ? 'text-white' : 'text-slate-400 group-hover:text-slate-900'}`} /> Analytics
         </Link>
-        <button className="w-full flex items-center gap-3 px-4 py-3 text-slate-500 hover:text-slate-900 hover:bg-slate-50 rounded-xl font-medium transition-all group text-left">
-          <Users className="w-5 h-5 text-slate-400 group-hover:text-slate-900" /> Equipe
-        </button>
+        <Link 
+          to="/team" 
+          onClick={onClose}
+          className={`flex items-center gap-3 px-4 py-3 rounded-xl font-medium transition-all group ${
+            isActive('/team') 
+              ? 'bg-slate-900 text-white shadow-lg shadow-slate-900/10' 
+              : 'text-slate-500 hover:text-slate-900 hover:bg-slate-50'
+          }`}
+        >
+          <Users className={`w-5 h-5 ${isActive('/team') ? 'text-white' : 'text-slate-400 group-hover:text-slate-900'}`} /> Equipe
+        </Link>
         <Link 
           to="/settings" 
           onClick={onClose}

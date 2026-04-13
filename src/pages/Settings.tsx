@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { supabase } from '../lib/supabase';
 import { UserProfile, PLAN_LIMITS } from '../types';
 import { 
@@ -13,10 +13,14 @@ import {
   X,
   Copy,
   ExternalLink,
-  Menu
+  Menu,
+  Lock,
+  Save,
+  Building2
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import Sidebar from '../components/Sidebar';
+import Footer from '../components/Footer';
 
 interface SettingsProps {
   profile: UserProfile | null;
@@ -27,6 +31,35 @@ export default function Settings({ profile }: SettingsProps) {
   const [isPixModalOpen, setIsPixModalOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
+  const [fullName, setFullName] = useState(profile?.full_name || '');
+  const [isSavingName, setIsSavingName] = useState(false);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+
+  useEffect(() => {
+    if (profile?.full_name) {
+      setFullName(profile.full_name);
+    }
+  }, [profile]);
+
+  const handleSaveName = async () => {
+    if (!profile) return;
+    setIsSavingName(true);
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ full_name: fullName })
+        .eq('id', profile.id);
+      
+      if (error) throw error;
+      setSaveSuccess(true);
+      setTimeout(() => setSaveSuccess(false), 3000);
+    } catch (err) {
+      console.error('Error saving name:', err);
+      alert('Erro ao salvar nome.');
+    } finally {
+      setIsSavingName(false);
+    }
+  };
 
   const handleCopyPix = () => {
     navigator.clipboard.writeText('pix@monarcahub.com');
@@ -81,18 +114,43 @@ export default function Settings({ profile }: SettingsProps) {
               </div>
             </div>
             <div className="p-6 space-y-4">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">Email</label>
-                  <div className="flex items-center gap-2 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-sm">
-                    <Mail className="w-4 h-4" />
-                    {profile?.email}
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">Nome ou Negócio</label>
+                    <div className="relative">
+                      <Building2 className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                      <input 
+                        type="text"
+                        value={fullName}
+                        onChange={(e) => setFullName(e.target.value)}
+                        placeholder="Seu nome ou nome da empresa"
+                        className="w-full pl-10 pr-4 py-3 bg-white border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-slate-900/10 outline-none transition-all"
+                      />
+                    </div>
                   </div>
+                  <button 
+                    onClick={handleSaveName}
+                    disabled={isSavingName || fullName === profile?.full_name}
+                    className="btn-primary py-2.5 px-6 text-xs flex items-center gap-2 disabled:opacity-50 disabled:grayscale"
+                  >
+                    {isSavingName ? <Loader2 className="w-4 h-4 animate-spin" /> : (saveSuccess ? <Check className="w-4 h-4" /> : <Save className="w-4 h-4" />)}
+                    {saveSuccess ? 'Salvo com sucesso!' : 'Salvar Alterações'}
+                  </button>
                 </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">ID do Usuário</label>
-                  <div className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-400 text-[10px] font-mono truncate">
-                    {profile?.id}
+                <div className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">Email</label>
+                    <div className="flex items-center gap-2 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-600 text-sm">
+                      <Mail className="w-4 h-4" />
+                      {profile?.email}
+                    </div>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-bold text-slate-400 uppercase tracking-widest mb-1.5">ID do Usuário</label>
+                    <div className="px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-400 text-[10px] font-mono truncate">
+                      {profile?.id}
+                    </div>
                   </div>
                 </div>
               </div>
@@ -196,26 +254,38 @@ export default function Settings({ profile }: SettingsProps) {
 
           {/* Security & Others */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <section className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between group cursor-pointer hover:border-slate-300 transition-all">
+            <section 
+              className={`bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between group transition-all ${profile?.plan === 'business' ? 'cursor-pointer hover:border-slate-300' : 'opacity-75'}`}
+              onClick={() => profile?.plan !== 'business' && alert('Recurso exclusivo para assinantes Business.')}
+            >
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 bg-blue-50 rounded-xl flex items-center justify-center">
                   <Shield className="text-blue-600 w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-900 text-sm">Segurança</h4>
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-bold text-slate-900 text-sm">Segurança</h4>
+                    {profile?.plan !== 'business' && <Lock className="w-3 h-3 text-slate-400" />}
+                  </div>
                   <p className="text-xs text-slate-500">Senha e 2FA</p>
                 </div>
               </div>
               <ArrowRight className="w-4 h-4 text-slate-300 group-hover:text-slate-900 transition-all" />
             </section>
 
-            <section className="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between group cursor-pointer hover:border-slate-300 transition-all">
+            <section 
+              className={`bg-white p-6 rounded-3xl border border-slate-200 shadow-sm flex items-center justify-between group transition-all ${profile?.plan === 'business' ? 'cursor-pointer hover:border-slate-300' : 'opacity-75'}`}
+              onClick={() => profile?.plan !== 'business' && alert('Recurso exclusivo para assinantes Business.')}
+            >
               <div className="flex items-center gap-4">
                 <div className="w-10 h-10 bg-amber-50 rounded-xl flex items-center justify-center">
                   <Bell className="text-amber-600 w-5 h-5" />
                 </div>
                 <div>
-                  <h4 className="font-bold text-slate-900 text-sm">Notificações</h4>
+                  <div className="flex items-center gap-2">
+                    <h4 className="font-bold text-slate-900 text-sm">Notificações</h4>
+                    {profile?.plan !== 'business' && <Lock className="w-3 h-3 text-slate-400" />}
+                  </div>
                   <p className="text-xs text-slate-500">Email e Push</p>
                 </div>
               </div>
@@ -223,6 +293,7 @@ export default function Settings({ profile }: SettingsProps) {
             </section>
           </div>
         </div>
+        <Footer />
       </main>
 
       {/* PIX Modal */}

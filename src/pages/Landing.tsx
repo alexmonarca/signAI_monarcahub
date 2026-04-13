@@ -4,6 +4,7 @@ import { Link } from 'react-router-dom';
 import { Check, Shield, Zap, FileText, ArrowRight, BrainCircuit, Palette, X, Copy, ExternalLink, Globe } from 'lucide-react';
 import { UserProfile, PLAN_PRICES } from '../types';
 import Logo from '../components/Logo';
+import Footer from '../components/Footer';
 
 type Currency = 'BRL' | 'USD' | 'EUR';
 
@@ -536,6 +537,7 @@ export default function Landing({ profile }: LandingProps) {
             </motion.div>
           </div>
         )}
+        <Footer />
       </AnimatePresence>
     </div>
   );

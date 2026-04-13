@@ -6,6 +6,8 @@ export interface UserProfile {
   full_name?: string;
   plan: PlanType;
   docs_this_month: number;
+  signature_goal?: number;
+  goal_set?: boolean;
 }
 
 export interface Document {
@@ -27,6 +29,7 @@ export interface Document {
   signature_method?: 'draw' | 'upload' | 'document';
   signature_details?: string;
   copy_requested?: boolean;
+  signature_limit?: number;
 }
 
 export const PLAN_LIMITS = {

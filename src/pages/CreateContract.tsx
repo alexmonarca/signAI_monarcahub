@@ -6,6 +6,7 @@ import { supabase } from '../lib/supabase';
 import { UserProfile } from '../types';
 import { useNavigate } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
+import Footer from '../components/Footer';
 
 interface CreateContractProps {
   profile: UserProfile | null;
@@ -183,6 +184,7 @@ export default function CreateContract({ profile }: CreateContractProps) {
             )}
           </div>
         </div>
+        <Footer />
       </main>
     </div>
   );

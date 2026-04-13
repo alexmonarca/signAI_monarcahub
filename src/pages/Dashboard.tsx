@@ -30,6 +30,7 @@ import {
 import { motion } from 'motion/react';
 import { Link, useNavigate } from 'react-router-dom';
 import Sidebar from '../components/Sidebar';
+import Footer from '../components/Footer';
 import { extractTextFromPDF, analyzeContract } from '../lib/ai';
 import { handleDocumentDownload } from '../lib/download';
 
@@ -244,8 +245,11 @@ export default function Dashboard({ profile }: DashboardProps) {
     }
   };
 
-  const getStatusLabel = (status: string) => {
-    switch (status) {
+  const getStatusLabel = (doc: Document) => {
+    if (doc.status === 'signed' && doc.signer_email === profile?.email) {
+      return 'Você assinou';
+    }
+    switch (doc.status) {
       case 'signed': return 'Assinado';
       case 'declined': return 'Recusado';
       default: return 'Pendente';
@@ -391,7 +395,7 @@ export default function Dashboard({ profile }: DashboardProps) {
                           <div className="flex items-center gap-1.5 px-2.5 py-1 bg-slate-50 rounded-lg border border-slate-100">
                             {getStatusIcon(doc.status)}
                             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                              {getStatusLabel(doc.status)}
+                              {getStatusLabel(doc)}
                             </span>
                           </div>
                         </div>
@@ -400,14 +404,14 @@ export default function Dashboard({ profile }: DashboardProps) {
                     
                     <div className="flex items-center justify-between sm:justify-end gap-3 mt-4 sm:mt-0 pt-4 sm:pt-0 border-t sm:border-t-0 border-slate-50">
                       <div className="flex items-center gap-2">
-                        <Link 
-                          to={`/document/${doc.id}`}
+                        <button 
+                          onClick={() => { setViewDoc(doc); setActiveMenu(null); }}
                           className="p-2.5 text-slate-400 hover:text-slate-900 hover:bg-slate-50 rounded-xl transition-all flex items-center gap-2"
-                          title="Ver detalhes e análise IA"
+                          title="Visualizar documento"
                         >
-                          <BrainCircuit className="w-5 h-5" />
-                          <span className="text-xs font-bold sm:hidden md:inline">Análise IA</span>
-                        </Link>
+                          <Eye className="w-5 h-5" />
+                          <span className="text-xs font-bold sm:hidden md:inline">Abrir</span>
+                        </button>
                         {doc.status === 'pending' && (
                           <Link 
                             to={`/sign/${doc.id}`}
@@ -433,12 +437,12 @@ export default function Dashboard({ profile }: DashboardProps) {
                               onClick={() => setActiveMenu(null)}
                             />
                             <div className="absolute right-0 mt-2 w-48 bg-white rounded-2xl shadow-xl border border-slate-100 py-2 z-40 overflow-hidden">
-                              <button 
-                                onClick={() => { setViewDoc(doc); setActiveMenu(null); }}
+                              <Link 
+                                to={`/document/${doc.id}`}
                                 className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
                               >
-                                <Eye className="w-4 h-4" /> Abrir
-                              </button>
+                                <BrainCircuit className="w-4 h-4" /> Análise IA
+                              </Link>
                               <button 
                                 onClick={() => { setShareDoc(doc); setActiveMenu(null); }}
                                 className="w-full flex items-center gap-3 px-4 py-2.5 text-sm text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition-colors"
@@ -469,6 +473,7 @@ export default function Dashboard({ profile }: DashboardProps) {
             )}
           </div>
         </div>
+        <Footer />
       </main>
 
       {/* Modals */}

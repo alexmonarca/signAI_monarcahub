@@ -9,6 +9,7 @@ import CreateContract from './pages/CreateContract';
 import SignDocument from './pages/SignDocument';
 import Settings from './pages/Settings';
 import Analytics from './pages/Analytics';
+import Team from './pages/Team';
 import { UserProfile } from './types';
 
 export default function App() {
@@ -122,6 +123,10 @@ export default function App() {
         <Route 
           path="/analytics" 
           element={session ? <Analytics profile={profile} /> : <Navigate to="/auth" />} 
+        />
+        <Route 
+          path="/team" 
+          element={session ? <Team profile={profile} /> : <Navigate to="/auth" />} 
         />
         <Route path="*" element={<Navigate to="/" />} />
       </Routes>

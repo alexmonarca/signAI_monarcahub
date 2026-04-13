@@ -22,6 +22,7 @@ import {
 import { motion, AnimatePresence } from 'motion/react';
 import { analyzeContract } from '../lib/ai';
 import { handleDocumentDownload, getSignedPDFBlob } from '../lib/download';
+import Footer from '../components/Footer';
 
 interface SignDocumentProps {
   profile: UserProfile | null;
@@ -110,6 +111,26 @@ export default function SignDocument({ profile }: SignDocumentProps) {
     }
 
     setIsSaving(true);
+
+    // Check if owner has reached their self-imposed signature limit
+    if (doc?.owner_id === profile?.id && profile?.goal_set && profile?.signature_goal) {
+      try {
+        const { count, error: countError } = await supabase
+          .from('documents')
+          .select('*', { count: 'exact', head: true })
+          .eq('owner_id', profile.id)
+          .eq('status', 'signed');
+        
+        if (!countError && count !== null && count >= profile.signature_goal) {
+          alert(`Você atingiu sua meta/limite de ${profile.signature_goal} assinaturas definida no Analytics.`);
+          setIsSaving(false);
+          return;
+        }
+      } catch (err) {
+        console.error('Error checking signature limit:', err);
+      }
+    }
+
     const signatureMethod = signMethod;
     const signatureDetails = signMethod === 'document' ? docNumber : (signMethod === 'upload' ? 'Uploaded File' : 'Hand drawn');
 
@@ -445,8 +466,14 @@ export default function SignDocument({ profile }: SignDocumentProps) {
               )}
             </div>
           ) : (
-            <div className="mb-8 p-4 bg-emerald-50 border border-emerald-100 rounded-2xl text-emerald-700 text-xs md:text-sm flex items-center gap-2 justify-center">
-              <Check className="w-4 h-4" /> Cópia solicitada e conta criada!
+            <div className="mb-8 p-6 bg-emerald-50 border border-emerald-100 rounded-3xl text-emerald-700 text-center space-y-2">
+              <div className="flex items-center justify-center gap-2 font-bold text-sm md:text-base">
+                <Check className="w-5 h-5" /> Cópia solicitada e conta criada!
+              </div>
+              <p className="text-xs md:text-sm text-emerald-600/80 leading-relaxed">
+                Tudo pronto! Você receberá a cópia assinada no seu e-mail em até <strong>2 minutos</strong>. 
+                Estamos processando a certificação digital do seu documento.
+              </p>
             </div>
           )}
 
@@ -767,6 +794,7 @@ export default function SignDocument({ profile }: SignDocumentProps) {
             </div>
           </div>
         </div>
+        <Footer />
       </main>
     </div>
   );

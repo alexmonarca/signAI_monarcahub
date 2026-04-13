@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import Sidebar from '../components/Sidebar';
+import Footer from '../components/Footer';
 import { handleDocumentDownload } from '../lib/download';
 import { analyzeContract } from '../lib/ai';
 
@@ -41,6 +42,8 @@ export default function DocumentDetails({ profile }: DocumentDetailsProps) {
   const [isSendingCopy, setIsSendingCopy] = useState(false);
   const [copySent, setCopySent] = useState(false);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [sigLimit, setSigLimit] = useState('');
+  const [isUpdatingLimit, setIsUpdatingLimit] = useState(false);
 
   useEffect(() => {
     if (id) fetchDocument();
@@ -56,6 +59,7 @@ export default function DocumentDetails({ profile }: DocumentDetailsProps) {
 
       if (error) throw error;
       setDocument(data);
+      if (data.signature_limit) setSigLimit(data.signature_limit.toString());
     } catch (err) {
       console.error('Error fetching document:', err);
       navigate('/dashboard');
@@ -173,6 +177,32 @@ export default function DocumentDetails({ profile }: DocumentDetailsProps) {
     }
   };
 
+  const handleUpdateLimit = async () => {
+    if (!document || !sigLimit) return;
+    const limitValue = parseInt(sigLimit);
+    if (isNaN(limitValue) || limitValue < 0) {
+      alert('Por favor, insira um número válido.');
+      return;
+    }
+
+    setIsUpdatingLimit(true);
+    try {
+      const { error } = await supabase
+        .from('documents')
+        .update({ signature_limit: limitValue })
+        .eq('id', document.id);
+      
+      if (error) throw error;
+      setDocument({ ...document, signature_limit: limitValue });
+      alert('Limite de assinaturas atualizado!');
+    } catch (err) {
+      console.error('Error updating signature limit:', err);
+      alert('Erro ao atualizar limite.');
+    } finally {
+      setIsUpdatingLimit(false);
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
@@ -260,7 +290,7 @@ export default function DocumentDetails({ profile }: DocumentDetailsProps) {
                     </div>
                     <div>
                       <h3 className="font-bold">Análise Inteligente (Sign AI)</h3>
-                      <p className="text-xs text-slate-400">Processado pelo Gemini 1.5 Flash</p>
+                      <p className="text-xs text-slate-400">Processado pelo modelo de linguagem IARA Pro 7</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-4">
@@ -384,6 +414,43 @@ export default function DocumentDetails({ profile }: DocumentDetailsProps) {
                 )}
               </motion.div>
 
+              {/* Signature Limit Card (Owner Only) */}
+              {profile?.id === document.owner_id && (
+                <motion.div 
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm"
+                >
+                  <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <ShieldCheck className="w-5 h-5 text-blue-600" /> Limite de Assinaturas
+                  </h3>
+                  <p className="text-sm text-slate-500 mb-6">
+                    Defina o número máximo de assinaturas que este documento pode receber.
+                  </p>
+
+                  <div className="space-y-4">
+                    <div>
+                      <label className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-1.5 block">Máximo de Assinaturas</label>
+                      <input 
+                        type="number" 
+                        value={sigLimit}
+                        onChange={(e) => setSigLimit(e.target.value)}
+                        placeholder="Ex: 5"
+                        className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-slate-900/10 transition-all"
+                      />
+                    </div>
+                    <button 
+                      onClick={handleUpdateLimit}
+                      disabled={isUpdatingLimit}
+                      className="btn-primary w-full py-3 flex items-center justify-center gap-2"
+                    >
+                      {isUpdatingLimit ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle2 className="w-4 h-4" />}
+                      Atualizar Limite
+                    </button>
+                  </div>
+                </motion.div>
+              )}
+
               {/* Signature Analytics Card */}
               {document.status === 'signed' && (
                 <motion.div 
@@ -457,6 +524,7 @@ export default function DocumentDetails({ profile }: DocumentDetailsProps) {
             </div>
           </div>
         </div>
+        <Footer />
       </main>
     </div>
   );

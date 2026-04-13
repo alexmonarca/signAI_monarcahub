@@ -19,10 +19,13 @@ import {
   ShieldCheck,
   Fingerprint,
   PenTool,
-  Upload as UploadIcon
+  Upload as UploadIcon,
+  Target,
+  Trophy
 } from 'lucide-react';
 import { motion } from 'motion/react';
 import Sidebar from '../components/Sidebar';
+import Footer from '../components/Footer';
 import { handleDocumentDownload } from '../lib/download';
 
 interface AnalyticsProps {
@@ -34,6 +37,8 @@ export default function Analytics({ profile }: AnalyticsProps) {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [filterStatus, setFilterStatus] = useState<'all' | 'pending' | 'signed'>('all');
+  const [goalInput, setGoalInput] = useState('');
+  const [isSettingGoal, setIsSettingGoal] = useState(false);
 
   useEffect(() => {
     if (profile) fetchDocuments();
@@ -53,6 +58,34 @@ export default function Analytics({ profile }: AnalyticsProps) {
       console.error('Error fetching documents for analytics:', err);
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSetGoal = async () => {
+    if (!profile || !goalInput) return;
+    const goalValue = parseInt(goalInput);
+    if (isNaN(goalValue) || goalValue <= 0) {
+      alert('Por favor, insira um número válido.');
+      return;
+    }
+
+    setIsSettingGoal(true);
+    try {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ 
+          signature_goal: goalValue,
+          goal_set: true 
+        })
+        .eq('id', profile.id);
+      
+      if (error) throw error;
+      window.location.reload();
+    } catch (err) {
+      console.error('Error setting goal:', err);
+      alert('Erro ao definir meta. Verifique se as colunas existem no banco de dados.');
+    } finally {
+      setIsSettingGoal(false);
     }
   };
 
@@ -110,6 +143,57 @@ export default function Analytics({ profile }: AnalyticsProps) {
                 <option value="pending">Pendentes</option>
                 <option value="signed">Assinados</option>
               </select>
+            </div>
+          </div>
+
+          {/* Goal Section */}
+          <div className="bg-white rounded-3xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="p-6 md:p-8 flex flex-col md:flex-row items-center justify-between gap-8">
+              <div className="flex items-center gap-6">
+                <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center shrink-0">
+                  <Target className="w-8 h-8 text-blue-600" />
+                </div>
+                <div>
+                  <h3 className="text-xl font-bold text-slate-900">Meta de Assinaturas</h3>
+                  <p className="text-slate-500 text-sm">Defina quantas assinaturas você deseja alcançar este mês.</p>
+                </div>
+              </div>
+
+              {!profile?.goal_set ? (
+                <div className="flex items-center gap-3 w-full md:w-auto">
+                  <input 
+                    type="number"
+                    placeholder="Ex: 20"
+                    value={goalInput}
+                    onChange={(e) => setGoalInput(e.target.value)}
+                    className="flex-1 md:w-32 px-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:ring-2 focus:ring-slate-900/10 outline-none transition-all"
+                  />
+                  <button 
+                    onClick={handleSetGoal}
+                    disabled={isSettingGoal || !goalInput}
+                    className="btn-primary py-3 px-6 text-sm whitespace-nowrap disabled:opacity-50"
+                  >
+                    {isSettingGoal ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Definir Meta'}
+                  </button>
+                </div>
+              ) : (
+                <div className="flex flex-col items-end gap-2 w-full md:w-auto">
+                  <div className="flex items-center gap-2 text-emerald-600 font-bold">
+                    <Trophy className="w-5 h-5" />
+                    <span>Meta: {profile.signature_goal} assinaturas</span>
+                  </div>
+                  <div className="w-full md:w-64 h-3 bg-slate-100 rounded-full overflow-hidden">
+                    <motion.div 
+                      initial={{ width: 0 }}
+                      animate={{ width: `${Math.min((stats.signed / (profile.signature_goal || 1)) * 100, 100)}%` }}
+                      className={`h-full transition-all ${stats.signed >= (profile.signature_goal || 0) ? 'bg-emerald-500' : 'bg-blue-500'}`}
+                    />
+                  </div>
+                  <span className="text-xs text-slate-400 font-bold uppercase tracking-wider">
+                    {Math.round((stats.signed / (profile.signature_goal || 1)) * 100)}% Alcançado
+                  </span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -178,7 +262,13 @@ export default function Analytics({ profile }: AnalyticsProps) {
                       </td>
                       <td className="px-6 py-4">
                         <div className="flex flex-col">
-                          <span className="text-sm text-slate-600">{doc.signer_email || 'Não convidado'}</span>
+                          <span className="text-sm text-slate-600">
+                            {doc.signer_email === profile?.email ? (
+                              <span className="font-bold text-slate-900">Você</span>
+                            ) : (
+                              doc.signer_email || 'Não convidado'
+                            )}
+                          </span>
                         </div>
                       </td>
                       <td className="px-6 py-4">
@@ -262,6 +352,7 @@ export default function Analytics({ profile }: AnalyticsProps) {
             </div>
           </div>
         </div>
+        <Footer />
       </main>
     </div>
   );
