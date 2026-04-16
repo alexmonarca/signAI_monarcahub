@@ -620,7 +620,12 @@ export default function SignDocument({ profile }: SignDocumentProps) {
             <div className="bg-white border border-slate-200 rounded-2xl shadow-sm overflow-hidden min-h-[400px] md:min-h-[600px] flex flex-col">
               <div className="bg-slate-50 p-3 md:p-4 border-b border-slate-100 flex justify-between items-center">
                 <span className="text-[10px] md:text-xs font-bold text-slate-400 uppercase tracking-widest">Visualização do Documento</span>
-                <span className="text-[10px] md:text-xs text-slate-400">Página 1 de 1</span>
+                <button 
+                  onClick={() => doc && handleDocumentDownload(doc)}
+                  className="text-[10px] md:text-xs text-slate-400 hover:text-slate-900 transition-colors flex items-center gap-1 font-bold"
+                >
+                  <Download className="w-3 h-3" /> Baixar PDF
+                </button>
               </div>
               <div className="flex-1 p-0 flex flex-col items-center justify-start overflow-hidden bg-slate-100 relative min-h-[500px] md:min-h-[800px]">
                 {doc?.file_url ? (
