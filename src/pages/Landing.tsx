@@ -15,7 +15,11 @@ import {
   GraduationCap,
   Building2,
   Briefcase,
-  Users
+  Users,
+  MessageCircle,
+  Scale,
+  Globe,
+  Leaf
 } from 'lucide-react';
 import { UserProfile } from '../types';
 import Logo from '../components/Logo';
@@ -38,6 +42,26 @@ const translations = {
     ctaPricing: 'Ver planos',
     login: 'Entrar',
     startFree: 'Começar Grátis',
+    differentialsTitle: 'Uma experiência melhor para você e seus clientes.',
+    differentialsSubtitle: 'Tecnologia que simplifica processos e fortalece sua marca.',
+    differentials: [
+      {
+        title: 'Seu cliente assina pelo celular',
+        desc: 'Compartilhe o link de assinatura pelo WhatsApp e facilite a formalização de documentos de onde o cliente estiver.'
+      },
+      {
+        title: 'Assinaturas com validade jurídica',
+        desc: 'Formalize seus documentos eletronicamente, observando os requisitos da legislação brasileira.'
+      },
+      {
+        title: 'Sua marca. Seu próprio domínio.',
+        desc: 'Ofereça uma experiência personalizada com seu logotipo, identidade visual e endereço eletrônico. Nossa tecnologia, sua marca.'
+      },
+      {
+        title: 'Menos papel. Mais produtividade.',
+        desc: 'Reduza impressões, deslocamentos e tarefas administrativas. Organize seus documentos em um ambiente digital.'
+      }
+    ],
     featuresTitle: 'Potencialize sua gestão com IA',
     featuresSubtitle: 'Recursos inteligentes para simplificar documentos, assinaturas e processos administrativos.',
     feature1Title: 'Analista de Contratos IA',
@@ -146,6 +170,26 @@ const translations = {
     ctaPricing: 'View plans',
     login: 'Login',
     startFree: 'Start Free',
+    differentialsTitle: 'A better experience for you and your clients.',
+    differentialsSubtitle: 'Technology that simplifies processes and strengthens your brand.',
+    differentials: [
+      {
+        title: 'Your client signs from their phone',
+        desc: 'Share the signature link via WhatsApp and make document formalization effortless wherever your client is.'
+      },
+      {
+        title: 'Legally valid signatures',
+        desc: 'Formalize your documents electronically in compliance with applicable electronic signature requirements.'
+      },
+      {
+        title: 'Your brand. Your own domain.',
+        desc: 'Deliver a tailored experience with your logo, visual identity, and web address. Our technology, your brand.'
+      },
+      {
+        title: 'Less paper. More productivity.',
+        desc: 'Cut down on printing, commuting, and administrative tasks. Keep all your documents organized in a digital workspace.'
+      }
+    ],
     featuresTitle: 'Power your management with AI',
     featuresSubtitle: 'Smart features to simplify documents, signatures, and administrative processes.',
     feature1Title: 'AI Contract Analyst',
@@ -254,6 +298,26 @@ const translations = {
     ctaPricing: 'Ver planes',
     login: 'Entrar',
     startFree: 'Empezar Gratis',
+    differentialsTitle: 'Una mejor experiencia para usted y sus clientes.',
+    differentialsSubtitle: 'Tecnología que simplifica procesos y fortalece su marca.',
+    differentials: [
+      {
+        title: 'Su cliente firma desde el móvil',
+        desc: 'Comparta el enlace de firma por WhatsApp y facilite la formalización de documentos desde cualquier lugar.'
+      },
+      {
+        title: 'Firmas con validez jurídica',
+        desc: 'Formalice sus documentos electrónicamente cumpliendo con los requisitos legales vigentes.'
+      },
+      {
+        title: 'Su marca. Su propio dominio.',
+        desc: 'Ofrezca una experiencia personalizada con su logotipo, identidad visual y dirección web. Nuestra tecnología, su marca.'
+      },
+      {
+        title: 'Menos papel. Más productividad.',
+        desc: 'Reduzca impresiones, desplazamientos y tareas administrativas. Organice sus documentos en un entorno digital.'
+      }
+    ],
     featuresTitle: 'Potencie su gestión con IA',
     featuresSubtitle: 'Recursos inteligentes para simplificar documentos, firmas y procesos administrativos.',
     feature1Title: 'Analista de Contratos IA',
@@ -361,6 +425,13 @@ const segmentIcons = [
   Building2,
   Briefcase,
   Users
+];
+
+const differentialIcons = [
+  MessageCircle,
+  Scale,
+  Globe,
+  Leaf
 ];
 
 const FlagButtons = ({ currency, setCurrency }: { currency: Currency, setCurrency: (c: Currency) => void }) => (
@@ -511,6 +582,46 @@ export default function Landing({ profile }: LandingProps) {
               ))}
             </div>
           </motion.div>
+        </div>
+      </section>
+
+      {/* Commercial Differentials */}
+      <section className="py-20 px-4 bg-[#070E1F] text-white">
+        <div className="max-w-7xl mx-auto">
+          <div className="text-center mb-14">
+            <h2 className="text-3xl md:text-4xl font-display font-bold text-white mb-4 tracking-tight text-balance">
+              {t.differentialsTitle}
+            </h2>
+            <p className="text-slate-300 max-w-2xl mx-auto text-base md:text-lg">
+              {t.differentialsSubtitle}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+            {t.differentials.map((item, index) => {
+              const Icon = differentialIcons[index] || Globe;
+              return (
+                <div
+                  key={item.title}
+                  className="relative overflow-hidden rounded-2xl border border-slate-800/80 bg-[#0B152C] p-7 flex flex-col h-full transition-colors duration-200 hover:border-blue-500/40"
+                >
+                  <div
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-blue-600/15 via-blue-500/5 to-transparent"
+                  />
+                  <div className="relative z-10 w-11 h-11 rounded-xl bg-blue-500/10 border border-blue-400/20 flex items-center justify-center mb-6 shrink-0">
+                    <Icon className="w-5 h-5 text-blue-400" strokeWidth={1.75} />
+                  </div>
+                  <h3 className="relative z-10 text-lg font-display font-bold text-white mb-2.5 leading-snug">
+                    {item.title}
+                  </h3>
+                  <p className="relative z-10 text-sm text-slate-300 leading-relaxed">
+                    {item.desc}
+                  </p>
+                </div>
+              );
+            })}
+          </div>
         </div>
       </section>
 
